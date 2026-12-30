@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Mein Haushalt</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#4F6F52">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #F7F9F7;
+      --surface: #FFFFFF;
+      --primary: #4F6F52;
+      --primary-light: #739072;
+      --primary-soft: #EBF1EB;
+      --text: #222B23;
+      --text-muted: #5F6D61;
+      --border: #DCE3DD;
+      --danger: #B84A4A;
+      --warning: #C98A2C;
+      --radius: 16px;
+      --shadow: 0 2px 10px rgba(34, 43, 35, 0.05);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+      min-height: 100vh;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(247, 249, 247, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; color: var(--primary); }
+    .brand-icon { width: 32px; height: 32px; border-radius: 10px; background: var(--primary-soft); display: grid; place-items: center; font-size: 1.1rem; }
+    .btn {
+      border: none; border-radius: 12px; padding: 10px 14px;
+      font-weight: 600; font-size: 0.9rem; cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-soft { background: var(--primary-soft); color: var(--primary); }
+    .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: #FBEAEA; color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 9px; }
+
+    main { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    h1 { font-size: 1.45rem; margin-bottom: 4px; }
+    .subtitle { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 16px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
+    .card-title { font-weight: 700; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      background: var(--primary-soft); color: var(--primary);
+      font-size: 0.78rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    }
+    .badge-warn { background: #FDF3E2; color: var(--warning); }
+
+    .segmented {
+      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px; margin-bottom: 14px;
+    }
+    .segmented button {
+      border: none; background: transparent; color: var(--text-muted);
+      font-weight: 600; font-size: 0.88rem; padding: 8px 14px; border-radius: 9px; cursor: pointer;
+    }
+    .segmented button.active { background: var(--primary); color: #fff; }
+
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 11px; font-size: 0.95rem; background: #FAFCFA; color: var(--text);
+      margin-bottom: 10px;
+    }
+    textarea { resize: vertical; min-height: 54px; }
+    .row { display: flex; gap: 10px; }
+    .row > * { flex: 1; }
+
+    .task-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px;
+      margin-bottom: 8px; background: #fff;
+    }
+    .task-item.done { opacity: 0.55; background: #F4F7F4; }
+    .task-item.done .task-text { text-decoration: line-through; }
+    .check-box {
+      width: 24px; height: 24px; min-width: 24px; border-radius: 7px;
+      border: 2px solid var(--border); display: grid; place-items: center;
+      cursor: pointer; font-weight: 700; color: #fff; background: #fff;
+    }
+    .task-item.done .check-box { background: var(--primary); border-color: var(--primary); }
+    .task-body { flex: 1; min-width: 0; }
+    .task-text { font-weight: 600; font-size: 0.95rem; }
+    .task-meta { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+    .icon-btn {
+      background: transparent; border: none; color: var(--text-muted);
+      font-size: 1.15rem; padding: 4px 8px; cursor: pointer;
+    }
+
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .kpi.highlight { background: var(--primary); color: #fff; border-color: var(--primary); grid-column: span 2; }
+    .kpi-label { font-size: 0.8rem; opacity: 0.85; margin-bottom: 4px; }
+    .kpi-value { font-size: 1.35rem; font-weight: 700; }
+
+    .meal-day { border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; background: #fff; }
+    .meal-day-title { font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+    .meal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .meal-grid input { margin-bottom: 0; font-size: 0.88rem; padding: 8px 10px; }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+    .cal-dow { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); padding-bottom: 4px; }
+    .cal-cell {
+      padding: 8px 2px; border-radius: 10px; cursor: pointer;
+      border: 1px solid transparent; position: relative; font-size: 0.9rem;
+    }
+    .cal-cell.today { border-color: var(--primary-light); font-weight: 700; }
+    .cal-cell.selected { background: var(--primary); color: #fff; font-weight: 700; }
+    .cal-dot {
+      width: 5px; height: 5px; border-radius: 50%; background: var(--primary);
+      margin: 2px auto 0;
+    }
+    .cal-cell.selected .cal-dot { background: #fff; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+      box-shadow: 0 -2px 12px rgba(34, 43, 35, 0.05);
+    }
+    .nav-btn {
+      border: none; background: transparent; color: var(--text-muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 0.72rem; font-weight: 600; padding: 6px 2px; border-radius: 10px; cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 1.25rem; }
+    .nav-btn.active { color: var(--primary); background: var(--primary-soft); }
+
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: rgba(20, 28, 21, 0.45); align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: 18px; padding: 18px;
+      width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+    }
+    .empty { color: var(--text-muted); font-size: 0.9rem; text-align: center; padding: 12px 0; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">🌿</div>
+    <span>Mein Haushalt</span>
+  </div>
+  <button class="btn btn-outline btn-sm" id="btn-open-backup">Backup</button>
+</header>
+
+<main>
+  <!-- PUTZPLAN -->
+  <section id="view-putzplan" class="view active">
+    <h1>Putzplan</h1>
+    <p class="subtitle" id="putz-subtitle">0 erledigt – kein Druck.</p>
+
+    <div class="segmented">
+      <button id="seg-raum" class="active" data-putz-mode="raum">Nach Raum</button>
+      <button id="seg-intervall" data-putz-mode="intervall">Nach Intervall</button>
+    </div>
+
+    <div class="card">
+      <label for="putz-title">Neue Aufgabe</label>
+      <input id="putz-title" placeholder="z. B. Waschbecken abwischen">
+      <div class="row">
+        <div>
+          <label for="putz-room">Raum</label>
+          <select id="putz-room">
+            <option>Bad</option>
+            <option>Küche</option>
+            <option>Schlafzimmer</option>
+            <option>Wohnzimmer</option>
+            <option>Flur</option>
+          </select>
+        </div>
+        <div>
+          <label for="putz-interval">Intervall</label>
+          <select id="putz-interval">
+            <option>Täglich</option>
+            <option>Wöchentlich</option>
+            <option>Monatlich</option>
+            <option>Selten</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%" id="btn-add-putz">+ Hinzufügen</button>
+    </div>
+
+    <div id="putz-list"></div>
+  </section>
+
+  <!-- BUDGET -->
+  <section id="view-budget" class="view">
+    <h1>Budget</h1>
+    <p class="subtitle">Einnahmen &amp; Fixkosten gelten automatisch jeden Monat.</p>
+
+    <div class="card">
+      <label for="budget-month">Monat für separate Ausgaben</label>
+      <input type="month" id="budget-month" style="margin-bottom:0">
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi highlight">
+        <div class="kpi-label">Übriges Budget</div>
+        <div class="kpi-value" id="kpi-remaining">0,00 €</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Einnahmen (dauerhaft)</div>
+        <div class="kpi-value" id="kpi-income">0,00 €</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Fixkosten (dauerhaft)</div>
+        <div class="kpi-value" id="kpi-fixed">0,00 €</div>
+      </div>
+      <div class="kpi" style="grid-column: span 2">
+        <div class="kpi-label">Separate Ausgaben (dieser Monat)</div>
+        <div class="kpi-value" id="kpi-variable">0,00 €</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px">Neuer Eintrag</div>
+      <div class="row">
+        <div>
+          <label for="bud-type">Art</label>
+          <select id="bud-type">
+            <option value="variable">Separate Ausgabe</option>
+            <option value="fixed">Fixkosten (dauerhaft)</option>
+            <option value="income">Einnahme (dauerhaft)</option>
+          </select>
+        </div>
+        <div>
+          <label for="bud-amount">Betrag (€)</label>
+          <input type="number" step="0.01" id="bud-amount" placeholder="0.00">
+        </div>
+      </div>
+      <label for="bud-label">Bezeichnung</label>
+      <input id="bud-label" placeholder="z. B. Miete, Gehalt, Wocheneinkauf">
+      <button class="btn btn-primary" style="width:100%" id="btn-add-budget">+ Eintragen</button>
+    </div>
+
+    <div id="budget-lists"></div>
+  </section>
+
+  <!-- MAHLZEITEN -->
+  <section id="view-mahlzeit" class="view">
+    <h1>Mahlzeitenplan</h1>
+    <p class="subtitle">Die Woche startet samstags – perfekt für den Wocheneinkauf.</p>
+
+    <div id="meal-list"></div>
+
+    <details class="card" id="shopping-details">
+      <summary class="card-title" style="cursor:pointer">🛒 Einkaufsliste (kleine Nebensache)</summary>
+      <div style="margin-top:12px">
+        <div class="row" style="align-items:center">
+          <input id="shop-input" placeholder="Artikel hinzufügen..." style="margin-bottom:0">
+          <button class="btn btn-primary" style="flex:0 0 auto" id="btn-add-shop">+</button>
+        </div>
+        <div id="shop-list" style="margin-top:10px"></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- VORRAT -->
+  <section id="view-vorrat" class="view">
+    <h1>Vorratskammer</h1>
+    <p class="subtitle">Behalte im Blick, was noch da ist und was knapp wird.</p>
+
+    <div class="segmented">
+      <button class="active" data-pantry-filter="all">Alle</button>
+      <button data-pantry-filter="low">Wird knapp</button>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <label for="pan-name">Artikel</label>
+          <input id="pan-name" placeholder="z. B. Haferflocken">
+        </div>
+        <div>
+          <label for="pan-cat">Kategorie</label>
+          <select id="pan-cat">
+            <option>Trockenvorräte</option>
+            <option>Konserven &amp; Gläser</option>
+            <option>Gewürze &amp; Backen</option>
+            <option>Tiefkühl</option>
+            <option>Sonstiges</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="pan-qty">Menge</label>
+          <input type="number" id="pan-qty" value="1" min="0">
+        </div>
+        <div>
+          <label for="pan-min">Knapp ab</label>
+          <input type="number" id="pan-min" value="1" min="0">
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%" id="btn-add-pantry">+ In Vorrat legen</button>
+    </div>
+
+    <div id="pantry-list"></div>
+  </section>
+
+  <!-- KALENDER -->
+  <section id="view-kalender" class="view">
+    <h1>Kalender</h1>
+    <p class="subtitle">Monatsblick &amp; ruhige Tagesübersicht.</p>
+
+    <div class="card">
+      <div class="card-header">
+        <button class="btn btn-soft btn-sm" id="cal-prev">◀</button>
+        <div class="card-title" id="cal-month-label"></div>
+        <button class="btn btn-soft btn-sm" id="cal-next">▶</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title" id="cal-day-label">Tagesübersicht</div>
+        <button class="btn btn-soft btn-sm" id="btn-enable-notif">🔔 Hinweise</button>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="ev-time">Uhrzeit (optional)</label>
+          <input type="time" id="ev-time">
+        </div>
+        <div>
+          <label for="ev-cat">Kategorie</label>
+          <select id="ev-cat">
+            <option>Termin</option>
+            <option>Haushalt</option>
+            <option>Einkauf</option>
+            <option>Privat</option>
+          </select>
+        </div>
+      </div>
+      <label for="ev-title">Eintrag</label>
+      <input id="ev-title" placeholder="z. B. Arzttermin, Müll rausstellen">
+      <button class="btn btn-primary" style="width:100%; margin-bottom:12px" id="btn-add-event">+ Für diesen Tag eintragen</button>
+
+      <div id="cal-day-list"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="putzplan"><span class="ico">🧹</span><span>Putzplan</span></button>
+  <button class="nav-btn" data-tab="budget"><span class="ico">💶</span><span>Budget</span></button>
+  <button class="nav-btn" data-tab="mahlzeit"><span class="ico">🍽️</span><span>Mahlzeit</span></button>
+  <button class="nav-btn" data-tab="vorrat"><span class="ico">🥫</span><span>Vorrat</span></button>
+  <button class="nav-btn" data-tab="kalender"><span class="ico">📅</span><span>Kalender</span></button>
+</nav>
+
+<div class="modal-backdrop" id="backup-modal">
+  <div class="modal">
+    <div class="card-header">
+      <div class="card-title">Backup &amp; Daten</div>
+      <button class="icon-btn" id="btn-close-backup">✕</button>
+    </div>
+    <p class="subtitle" style="margin-bottom:10px">Alle Daten bleiben lokal auf deinem Gerät.</p>
+    <button class="btn btn-primary" style="width:100%; margin-bottom:10px" id="btn-export-json">JSON herunterladen</button>
+    <label for="import-text">Backup einfügen (JSON-Text)</label>
+    <textarea id="import-text" placeholder='{"putz": ...}'></textarea>
+    <button class="btn btn-soft" style="width:100%; margin-bottom:10px" id="btn-import-json">Backup laden</button>
+    <button class="btn btn-danger" style="width:100%" id="btn-reset-demo">Standarddaten neu laden</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'adhs_haushalt_pwa_v1';
+  const ROOM_ORDER = ['Bad', 'Küche', 'Schlafzimmer', 'Wohnzimmer', 'Flur'];
+  const INTERVAL_ORDER = ['Täglich', 'Wöchentlich', 'Monatlich', 'Selten'];
+  const MEAL_DAYS = ['Samstag', 'Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
+
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const todayISO = () => new Date().toISOString().slice(0, 10);
+  const currentMonthISO = () => new Date().toISOString().slice(0, 7);
+  const fmtEUR = (n) => Number(n || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+
+  function defaultState() {
+    const meals = {};
+    MEAL_DAYS.forEach(d => meals[d] = { breakfast: '', lunch: '', dinner: '', snack: '' });
+    return {
+      putzMode: 'raum',
+      putz: [
+        { id: uid(), title: 'Waschbecken & Spiegel kurz abwischen', room: 'Bad', interval: 'Täglich', done: false },
+        { id: uid(), title: 'Toilette reinigen', room: 'Bad', interval: 'Wöchentlich', done: false },
+        { id: uid(), title: 'Dusche / Wanne abbrausen', room: 'Bad', interval: 'Wöchentlich', done: false },
+        { id: uid(), title: 'Spüle & Arbeitsplatte abwischen', room: 'Küche', interval: 'Täglich', done: false },
+        { id: uid(), title: 'Müll rausbringen', room: 'Küche', interval: 'Wöchentlich', done: false },
+        { id: uid(), title: 'Kühlschrank kurz prüfen', room: 'Küche', interval: 'Wöchentlich', done: false },
+        { id: uid(), title: 'Lüften & Bett grob richten', room: 'Schlafzimmer', interval: 'Täglich', done: false },
+        { id: uid(), title: 'Bettwäsche wechseln', room: 'Schlafzimmer', interval: 'Monatlich', done: false },
+        { id: uid(), title: 'Tisch & Couch kurz freiräumen', room: 'Wohnzimmer', interval: 'Täglich', done: false },
+        { id: uid(), title: 'Staubsaugen', room: 'Wohnzimmer', interval: 'Wöchentlich', done: false },
+        { id: uid(), title: 'Schuhe & Jacken kurz sortieren', room: 'Flur', interval: 'Wöchentlich', done: false },
+        { id: uid(), title: 'Flur fegen / saugen', room: 'Flur', interval: 'Wöchentlich', done: false }
+      ],
+      budgetMonth: currentMonthISO(),
+      income: [],
+      fixed: [],
+      variable: [],
+      meals,
+      shopping: [],
+      pantryFilter: 'all',
+      pantry: [
+        { id: uid(), name: 'Haferflocken', cat: 'Trockenvorräte', qty: 2, min: 1 },
+        { id: uid(), name: 'Dosentomaten', cat: 'Konserven & Gläser', qty: 3, min: 2 },
+        { id: uid(), name: 'Mehl', cat: 'Gewürze & Backen', qty: 1, min: 1 }
+      ],
+      events: [],
+      notified: {}
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      return { ...defaultState(), ...parsed };
+    } catch {
+      return defaultState();
+    }
+  }
+
+  let state = loadState();
+  let calViewDate = new Date();
+  let selectedDate = todayISO();
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  // Navigation
+  function switchTab(tab) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    const view = document.getElementById('view-' + tab);
+    const btn = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
+    if (view) view.classList.add('active');
+    if (btn) btn.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Putzplan
+  function renderPutz() {
+    const doneCount = state.putz.filter(t => t.done).length;
+    document.getElementById('putz-subtitle').textContent = `${doneCount} von ${state.putz.length} erledigt – kein Druck.`;
+    document.getElementById('seg-raum').classList.toggle('active', state.putzMode === 'raum');
+    document.getElementById('seg-intervall').classList.toggle('active', state.putzMode === 'intervall');
+
+    const groups = state.putzMode === 'raum' ? ROOM_ORDER : INTERVAL_ORDER;
+    const container = document.getElementById('putz-list');
+    container.innerHTML = groups.map(g => {
+      const items = state.putz
+        .filter(t => (state.putzMode === 'raum' ? t.room : t.interval) === g)
+        .sort((a, b) => Number(a.done) - Number(b.done));
+      if (!items.length) return '';
+      const d = items.filter(i => i.done).length;
+      const resetBtn = state.putzMode === 'intervall'
+        ? `<button class="btn btn-soft btn-sm" data-reset-interval="${g}">Zurücksetzen</button>` : '';
+      return `
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">${g} <span class="badge">${d}/${items.length}</span></div>
+            ${resetBtn}
+          </div>
+          ${items.map(t => `
+            <div class="task-item ${t.done ? 'done' : ''}">
+              <div class="check-box" data-toggle-putz="${t.id}">${t.done ? '✓' : ''}</div>
+              <div class="task-body">
+                <div class="task-text">${escapeHtml(t.title)}</div>
+                <div class="task-meta">${state.putzMode === 'raum' ? t.interval : t.room}</div>
+              </div>
+              <button class="icon-btn" data-del-putz="${t.id}">✕</button>
+            </div>
+          `).join('')}
+        </div>`;
+    }).join('');
+  }
+
+  document.querySelectorAll('[data-putz-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.putzMode = btn.dataset.putzMode;
+      save(); renderPutz();
+    });
+  });
+
+  document.getElementById('btn-add-putz').addEventListener('click', () => {
+    const title = document.getElementById('putz-title').value.trim();
+    if (!title) return;
+    state.putz.push({
+      id: uid(), title,
+      room: document.getElementById('putz-room').value,
+      interval: document.getElementById('putz-interval').value,
+      done: false
+    });
+    document.getElementById('putz-title').value = '';
+    save(); renderPutz();
+  });
+
+  document.getElementById('putz-list').addEventListener('click', (e) => {
+    const tgl = e.target.closest('[data-toggle-putz]');
+    if (tgl) {
+      const item = state.putz.find(x => x.id === tgl.dataset.togglePutz);
+      if (item) item.done = !item.done;
+      save(); renderPutz(); return;
+    }
+    const del = e.target.closest('[data-del-putz]');
+    if (del) {
+      state.putz = state.putz.filter(x => x.id !== del.dataset.delPutz);
+      save(); renderPutz(); return;
+    }
+    const rst = e.target.closest('[data-reset-interval]');
+    if (rst) {
+      state.putz.filter(x => x.interval === rst.dataset.resetInterval).forEach(x => x.done = false);
+      save(); renderPutz();
+    }
+  });
+
+  // Budget
+  function renderBudget() {
+    const m = state.budgetMonth || currentMonthISO();
+    document.getElementById('budget-month').value = m;
+    const sum = (arr) => arr.reduce((s, x) => s + Number(x.amount || 0), 0);
+    const inc = sum(state.income);
+    const fix = sum(state.fixed);
+    const monthVar = state.variable.filter(x => x.month === m);
+    const varSum = sum(monthVar);
+    const rem = inc - fix - varSum;
+
+    document.getElementById('kpi-income').textContent = fmtEUR(inc);
+    document.getElementById('kpi-fixed').textContent = fmtEUR(fix);
+    document.getElementById('kpi-variable').textContent = fmtEUR(varSum);
+    document.getElementById('kpi-remaining').textContent = fmtEUR(rem);
+
+    const renderGroup = (title, list, type) => `
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px">${title}</div>
+        ${list.length ? list.map(x => `
+          <div class="task-item">
+            <div class="task-body">
+              <div class="task-text">${escapeHtml(x.label)}</div>
+              <div class="task-meta">${fmtEUR(x.amount)}</div>
+            </div>
+            <button class="icon-btn" data-del-bud="${type}:${x.id}">✕</button>
+          </div>
+        `).join('') : '<div class="empty">Noch keine Einträge</div>'}
+      </div>`;
+
+    document.getElementById('budget-lists').innerHTML =
+      renderGroup('Einnahmen (dauerhaft)', state.income, 'income') +
+      renderGroup('Fixkosten (dauerhaft)', state.fixed, 'fixed') +
+      renderGroup(`Separate Ausgaben (${m})`, monthVar, 'variable');
+  }
+
+  document.getElementById('budget-month').addEventListener('change', (e) => {
+    state.budgetMonth = e.target.value || currentMonthISO();
+    save(); renderBudget();
+  });
+
+  document.getElementById('btn-add-budget').addEventListener('click', () => {
+    const type = document.getElementById('bud-type').value;
+    const amount = parseFloat(document.getElementById('bud-amount').value);
+    const label = document.getElementById('bud-label').value.trim();
+    if (!label || isNaN(amount)) return;
+    const entry = { id: uid(), label, amount };
+    if (type === 'variable') entry.month = state.budgetMonth;
+    state[type].push(entry);
+    document.getElementById('bud-label').value = '';
+    document.getElementById('bud-amount').value = '';
+    save(); renderBudget();
+  });
+
+  document.getElementById('budget-lists').addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del-bud]');
+    if (!del) return;
+    const [type, id] = del.dataset.delBud.split(':');
+    state[type] = state[type].filter(x => x.id !== id);
+    save(); renderBudget();
+  });
+
+  // Mahlzeiten & Einkauf
+  function renderMeals() {
+    document.getElementById('meal-list').innerHTML = MEAL_DAYS.map(day => {
+      const m = state.meals[day] || { breakfast: '', lunch: '', dinner: '', snack: '' };
+      return `
+        <div class="meal-day">
+          <div class="meal-day-title">${day}</div>
+          <div class="meal-grid">
+            <input data-meal="${day}:breakfast" placeholder="Frühstück" value="${escapeAttr(m.breakfast)}">
+            <input data-meal="${day}:lunch" placeholder="Mittagessen" value="${escapeAttr(m.lunch)}">
+            <input data-meal="${day}:dinner" placeholder="Abendessen" value="${escapeAttr(m.dinner)}">
+            <input data-meal="${day}:snack" placeholder="Snack / Notiz" value="${escapeAttr(m.snack)}">
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  document.getElementById('meal-list').addEventListener('input', (e) => {
+    const attr = e.target.dataset.meal;
+    if (!attr) return;
+    const [day, slot] = attr.split(':');
+    if (!state.meals[day]) state.meals[day] = { breakfast: '', lunch: '', dinner: '', snack: '' };
+    state.meals[day][slot] = e.target.value;
+    save();
+  });
+
+  function renderShopping() {
+    const sorted = [...state.shopping].sort((a, b) => Number(a.done) - Number(b.done));
+    document.getElementById('shop-list').innerHTML = sorted.length ? sorted.map(s => `
+      <div class="task-item ${s.done ? 'done' : ''}">
+        <div class="check-box" data-toggle-shop="${s.id}">${s.done ? '✓' : ''}</div>
+        <div class="task-body"><div class="task-text">${escapeHtml(s.text)}</div></div>
+        <button class="icon-btn" data-del-shop="${s.id}">✕</button>
+      </div>`).join('') : '<div class="empty">Liste ist leer</div>';
+  }
+
+  document.getElementById('btn-add-shop').addEventListener('click', () => {
+    const txt = document.getElementById('shop-input').value.trim();
+    if (!txt) return;
+    state.shopping.push({ id: uid(), text: txt, done: false });
+    document.getElementById('shop-input').value = '';
+    save(); renderShopping();
+  });
+
+  document.getElementById('shop-list').addEventListener('click', (e) => {
+    const tgl = e.target.closest('[data-toggle-shop]');
+    if (tgl) {
+      const it = state.shopping.find(x => x.id === tgl.dataset.toggleShop);
+      if (it) it.done = !it.done;
+      save(); renderShopping(); return;
+    }
+    const del = e.target.closest('[data-del-shop]');
+    if (del) {
+      state.shopping = state.shopping.filter(x => x.id !== del.dataset.delShop);
+      save(); renderShopping();
+    }
+  });
+
+  // Vorratskammer
+  function renderPantry() {
+    document.querySelectorAll('[data-pantry-filter]').forEach(b => {
+      b.classList.toggle('active', b.dataset.pantryFilter === state.pantryFilter);
+    });
+    const list = state.pantry.filter(p => state.pantryFilter === 'all' || p.qty <= p.min);
+    document.getElementById('pantry-list').innerHTML = list.length ? list.map(p => {
+      const low = p.qty <= p.min;
+      return `
+        <div class="card">
+          <div class="card-header" style="margin-bottom:6px">
+            <div class="card-title">${escapeHtml(p.name)} ${low ? '<span class="badge badge-warn">Knapp</span>' : ''}</div>
+            <button class="icon-btn" data-del-pantry="${p.id}">✕</button>
+          </div>
+          <div class="task-meta" style="margin-bottom:10px">${escapeHtml(p.cat)} · Knapp ab ${p.min}</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px">
+            <div style="display:flex; align-items:center; gap:8px">
+              <button class="btn btn-soft btn-sm" data-qty="${p.id}:-1">−</button>
+              <strong style="min-width:24px; text-align:center">${p.qty}</strong>
+              <button class="btn btn-soft btn-sm" data-qty="${p.id}:1">+</button>
+            </div>
+            <button class="btn btn-outline btn-sm" data-to-shop="${p.id}">Auf Einkaufsliste</button>
+          </div>
+        </div>`;
+    }).join('') : '<div class="card"><div class="empty">Nichts in dieser Ansicht</div></div>';
+  }
+
+  document.querySelectorAll('[data-pantry-filter]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.pantryFilter = b.dataset.pantryFilter;
+      save(); renderPantry();
+    });
+  });
+
+  document.getElementById('btn-add-pantry').addEventListener('click', () => {
+    const name = document.getElementById('pan-name').value.trim();
+    if (!name) return;
+    state.pantry.push({
+      id: uid(), name,
+      cat: document.getElementById('pan-cat').value,
+      qty: Number(document.getElementById('pan-qty').value || 0),
+      min: Number(document.getElementById('pan-min').value || 0)
+    });
+    document.getElementById('pan-name').value = '';
+    save(); renderPantry();
+  });
+
+  document.getElementById('pantry-list').addEventListener('click', (e) => {
+    const q = e.target.closest('[data-qty]');
+    if (q) {
+      const [id, d] = q.dataset.qty.split(':');
+      const it = state.pantry.find(x => x.id === id);
+      if (it) it.qty = Math.max(0, it.qty + Number(d));
+      save(); renderPantry(); return;
+    }
+    const del = e.target.closest('[data-del-pantry]');
+    if (del) {
+      state.pantry = state.pantry.filter(x => x.id !== del.dataset.delPantry);
+      save(); renderPantry(); return;
+    }
+    const toShop = e.target.closest('[data-to-shop]');
+    if (toShop) {
+      const it = state.pantry.find(x => x.id === toShop.dataset.toShop);
+      if (it) {
+        state.shopping.push({ id: uid(), text: it.name, done: false });
+        save(); renderShopping();
+        toShop.textContent = '✓ Hinzugefügt';
+        setTimeout(() => renderPantry(), 900);
+      }
+    }
+  });
+
+  // Kalender
+  function renderCalendar() {
+    const y = calViewDate.getFullYear();
+    const m = calViewDate.getMonth();
+    const label = calViewDate.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+    document.getElementById('cal-month-label').textContent = label;
+
+    const first = new Date(y, m, 1);
+    const startOffset = (first.getDay() + 6) % 7;
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const tISO = todayISO();
+
+    let html = ['Mo','Di','Mi','Do','Fr','Sa','So'].map(d => `<div class="cal-dow">${d}</div>`).join('');
+    for (let i = 0; i < startOffset; i++) html += '<div></div>';
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const has = state.events.some(ev => ev.date === iso);
+      html += `<div class="cal-cell ${iso === tISO ? 'today' : ''} ${iso === selectedDate ? 'selected' : ''}" data-cal-day="${iso}">
+        ${day}${has ? '<div class="cal-dot"></div>' : ''}
+      </div>`;
+    }
+    document.getElementById('cal-grid').innerHTML = html;
+    renderDayEvents();
+  }
+
+  function renderDayEvents() {
+    const dObj = new Date(selectedDate + 'T12:00:00');
+    document.getElementById('cal-day-label').textContent = dObj.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' });
+    const list = state.events
+      .filter(ev => ev.date === selectedDate)
+      .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+    document.getElementById('cal-day-list').innerHTML = list.length ? list.map(ev => `
+      <div class="task-item ${ev.done ? 'done' : ''}">
+        <div class="check-box" data-toggle-ev="${ev.id}">${ev.done ? '✓' : ''}</div>
+        <div class="task-body">
+          <div class="task-text">${escapeHtml(ev.title)}</div>
+          <div class="task-meta">${ev.time ? ev.time + ' Uhr · ' : ''}${escapeHtml(ev.cat)}</div>
+        </div>
+        <button class="icon-btn" data-del-ev="${ev.id}">✕</button>
+      </div>`).join('') : '<div class="empty">Nichts geplant – genieße den freien Tag.</div>';
+  }
+
+  document.getElementById('cal-prev').addEventListener('click', () => {
+    calViewDate.setMonth(calViewDate.getMonth() - 1); renderCalendar();
+  });
+  document.getElementById('cal-next').addEventListener('click', () => {
+    calViewDate.setMonth(calViewDate.getMonth() + 1); renderCalendar();
+  });
+  document.getElementById('cal-grid').addEventListener('click', (e) => {
+    const cell = e.target.closest('[data-cal-day]');
+    if (!cell) return;
+    selectedDate = cell.dataset.calDay;
+    renderCalendar();
+  });
+  document.getElementById('btn-add-event').addEventListener('click', () => {
+    const title = document.getElementById('ev-title').value.trim();
+    if (!title) return;
+    state.events.push({
+      id: uid(), date: selectedDate,
+      time: document.getElementById('ev-time').value,
+      cat: document.getElementById('ev-cat').value,
+      title, done: false
+    });
+    document.getElementById('ev-title').value = '';
+    save(); renderCalendar();
+  });
+  document.getElementById('cal-day-list').addEventListener('click', (e) => {
+    const tgl = e.target.closest('[data-toggle-ev]');
+    if (tgl) {
+      const it = state.events.find(x => x.id === tgl.dataset.toggleEv);
+      if (it) it.done = !it.done;
+      save(); renderDayEvents(); return;
+    }
+    const del = e.target.closest('[data-del-ev]');
+    if (del) {
+      state.events = state.events.filter(x => x.id !== del.dataset.delEv);
+      save(); renderCalendar();
+    }
+  });
+
+  // Notifications
+  document.getElementById('btn-enable-notif').addEventListener('click', () => {
+    if ('Notification' in window) Notification.requestPermission();
+  });
+
+  setInterval(() => {
+    const now = new Date();
+    const tISO = todayISO();
+    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    state.events.forEach(ev => {
+      if (ev.date === tISO && ev.time === hhmm && !ev.done && !state.notified[ev.id]) {
+        state.notified[ev.id] = true; save();
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('Mein Haushalt', { body: ev.title });
+        }
+      }
+    });
+  }, 20000);
+
+  // Backup Modal
+  const modal = document.getElementById('backup-modal');
+  document.getElementById('btn-open-backup').addEventListener('click', () => modal.classList.add('open'));
+  document.getElementById('btn-close-backup').addEventListener('click', () => modal.classList.remove('open'));
+  document.getElementById('btn-export-json').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `haushalt-backup-${todayISO()}.json`;
+    a.click();
+  });
+  document.getElementById('btn-import-json').addEventListener('click', () => {
+    try {
+      const parsed = JSON.parse(document.getElementById('import-text').value);
+      state = { ...defaultState(), ...parsed };
+      save(); renderAll(); modal.classList.remove('open');
+    } catch {}
+  });
+  document.getElementById('btn-reset-demo').addEventListener('click', () => {
+    state = defaultState(); save(); renderAll(); modal.classList.remove('open');
+  });
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+  function escapeAttr(s) { return escapeHtml(s); }
+
+  function renderAll() {
+    renderPutz(); renderBudget(); renderMeals(); renderShopping(); renderPantry(); renderCalendar();
+  }
+
+  renderAll();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
